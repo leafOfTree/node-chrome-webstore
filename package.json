@@ -4,31 +4,26 @@
   "description": "",
   "main": "index.js",
   "dependencies": {
-    "axios": "^0.21.1",
-    "concat-stream": "^1.6.2",
-    "form-data": "^2.3.3",
-    "tunnel": "0.0.6",
-    "dotenv": "^6.1.0"
+    "axios": "^1.22.0",
+    "dotenv": "^18.0.10",
+    "form-data": "^4.0.7"
   },
   "devDependencies": {
-    "ava": "^1.4.1",
-    "babel-cli": "^6.26.0",
-    "babel-preset-env": "^1.7.0",
-    "eslint": "^5.9.0",
-    "husky": "^1.1.4",
+    "@babel/cli": "^8.1.5",
+    "@babel/core": "^8.1.5",
+    "@babel/preset-env": "^8.1.5",
+    "@eslint/js": "^10.0.1",
+    "ava": "^8.6.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "minimist": "^1.2.5"
   },
   "scripts": {
     "build": "babel src -d dist",
     "start": "node dist/index.js",
-    "eslint": "eslint --cache --fix --ext .js src",
+    "eslint": "eslint --cache --fix src",
     "test-directly": "ava",
     "test": "npm run build && ava"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "npm run eslint && npm run test-directly"
-    }
   },
   "ava": {
     "babel": {
@@ -39,5 +34,8 @@
     }
   },
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "overrides": {
+    "tar": "^8.1.7"
+  }
 }
