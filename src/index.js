@@ -1,28 +1,14 @@
 import fs from 'fs';
 import axios from 'axios';
-import tunnel from 'tunnel';
-import concat from 'concat-stream';
 import FormData from 'form-data';
-
-const fd = new FormData;
-const tunnelingAgent = tunnel.httpsOverHttp({
-  proxy: {
-    host: '127.0.0.1',
-    port: 443
-  }
-});
 
 const request = axios.create({
   baseURL: 'https://www.googleapis.com/',
-  httpsAgent: tunnelingAgent,
-  proxy: false,
 });
 
 const tokenRequest = axios.create({
   url: 'https://accounts.google.com/o/oauth2/token',
   method: 'POST',
-  httpsAgent: tunnelingAgent,
-  proxy: false,
 });
 
 const api = (function () {
@@ -57,9 +43,6 @@ const api = (function () {
               }).then((res) => {
                 const { refresh_token } = res.data;
                 context._auth.refresh_token = refresh_token;
-                console.log('[Node-google-api] refresh_token:');
-                console.log(refresh_token);
-                console.log('[Node-google-api] Copy and use it in subsequent calls');
                 resolve(refresh_token);
               }).catch(err => reject(err));
             }
@@ -70,6 +53,7 @@ const api = (function () {
             const context = api.chromewebstore;
             if (!context._auth) {
               reject(new Error('Please call auth first!'));
+              return;
             }
             const {
               client_id,
@@ -103,9 +87,6 @@ const api = (function () {
               }).then((res) => {
                 const { refresh_token, access_token } = res.data;
                 context._auth.refresh_token = refresh_token;
-                console.log('[Node-google-api] refresh_token:');
-                console.log(refresh_token);
-                console.log('[Node-google-api] Copy and use it in subsequent calls');
                 resolve(access_token);
               }).catch(err => reject(err));
             }
@@ -119,22 +100,18 @@ const api = (function () {
   api.chromewebstore.items.update = function (id, packagePath) {
     return new Promise((resolve, reject) => {
       this.getAccessToken().then((accessToken) => {
+        const fd = new FormData();
+        fd.append('file', fs.createReadStream(packagePath));
         const headers = fd.getHeaders();
         headers.Authorization = `Bearer ${accessToken}`;
-        fd.append('file', fs.createReadStream(packagePath));
-        fd.pipe(concat({ encoding: 'buffer' }, data => {
-          request({
-            method: 'PUT',
-            url: `/upload/chromewebstore/v1.1/items/${id}`,
-            headers,
-            data,
-          }).then((res) => {
-            resolve(res.data);
-          }).catch((err) => {
-            reject(err);
-          });
-        }));
-      }).catch(err => reject(err));
+        return request({
+          method: 'PUT',
+          url: `/upload/chromewebstore/v1.1/items/${encodeURIComponent(id)}`,
+          headers,
+          data: fd,
+          maxBodyLength: Infinity,
+        });
+      }).then(res => resolve(res.data)).catch(err => reject(err));
     });
   };
 
@@ -146,7 +123,7 @@ const api = (function () {
           headers.Authorization = `Bearer ${accessToken}`;
           request({
             method: 'POST',
-            url: `/chromewebstore/v1.1/items/${id}/publish`,
+            url: `/chromewebstore/v1.1/items/${encodeURIComponent(id)}/publish`,
             headers,
           }).then((res) => {
             resolve(res.data);
